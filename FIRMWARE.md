@@ -1,0 +1,75 @@
+# Hackstage v2 firmware spec
+
+What the bracelet broadcasts, how the tag rotates, and how the counter survives
+power loss. The code in `src/` implements exactly this document; its self-checks
+assert the known answers below.
+
+## Advertising payload
+
+19 bytes of legacy advertising data, non-connectable and non-scannable:
+
+| Bytes | Value | Meaning |
+|-------|-------|---------|
+| 0–2 | `02 01 06` | Flags: LE General Discoverable, BR/EDR not supported |
+| 3 | `0F` | Manufacturer Specific Data length: 15 |
+| 4 | `FF` | Manufacturer Specific Data type |
+| 5–6 | `FF FF` | Company ID `0xFFFF` (placeholder) |
+| 7–8 | `48 53` (`"HS"`) | Protocol magic |
+| 9 | `02` | Protocol version |
+| 10–17 | tag | First 8 bytes of `HMAC-SHA256(key, "HSv2" ‖ counter_be32)` |
+| 18 | battery | `battery_percent XOR tag_byte_8`, where `tag_byte_8` is byte 8 of the HMAC |
+
+The tag is the only identity in the advert. Without the key, two adverts cannot
+be linked to the same bracelet.
+
+## Rotation
+
+- The counter starts at `saved + 64` on every boot and increments by one every
+  rotation.
+- The tag is recomputed from the new counter; the battery byte rides along.
+- Rotation interval: 15 minutes.
+- A fresh non-resolvable private address (random, top two bits of the last byte
+  cleared) is set at boot and at every rotation. The advertiser is stopped
+  before the address changes, so the old address never carries the new tag.
+
+## Counter and power loss
+
+Reusing a counter with a new tag would let an observer link two sightings, so
+the counter is checkpointed before it is used.
+
+- **Slots:** two sectors of espflash's `nvs` partition, `0x9000` and `0xA000`.
+  They take turns, so a write torn by power loss leaves the other sector's
+  valid, older checkpoint in place.
+- **Record:** four big-endian words `MAGIC "HSck"`, `key_id`, `value`,
+  `!(key_id ^ value)`. A record is valid only if it round-trips exactly and its
+  `key_id` matches the current key.
+- **Key id:** first 4 bytes of `SHA-256("HSck" ‖ key)`. Checkpoints of different
+  keys are never mistaken for each other.
+- **When written:** at boot, before advertising starts; then whenever the next
+  counter is a multiple of 64. Each boot also jumps 64 ahead, so counters used
+  before a power loss are never reused.
+- **Missing checkpoint:** treated as 0, i.e. a new key. Erasing the whole flash
+  resets the counter, so rekey after erasing.
+
+## Out of service
+
+If the flash cannot be read or written, or the counter would overflow, the
+bracelet logs `out of service, needs a rekey` and halts forever. It does not
+reboot: a reboot would skip ahead another 64 counters. Recover by erasing the
+flash and flashing a new key.
+
+## Known answers
+
+Key `000102030405060708090a0b0c0d0e0f`, battery 87%.
+
+Counter 0:
+
+```
+02 01 06 0F FF FF FF 48 53 02 8F 1E 5C A5 EF 4F 23 11 66
+```
+
+First boot (counter 64):
+
+```
+02 01 06 0F FF FF FF 48 53 02 E5 DE A7 94 51 BF 89 CB 68
+```
