@@ -8,11 +8,10 @@ use esp_hal::{
     flash::{Config, Flash},
     peripherals::FLASH,
 };
-use sha2::{Digest, Sha256};
+use hackstage_bracelet::checkpoint_codec::{decode, encode, key_id, newest};
 
 /// Two sectors of espflash's default `nvs` partition (0x9000, 0x6000 bytes). Nothing else here uses it.
 const SLOTS: [u32; 2] = [0x9000, 0xA000];
-const MAGIC: u32 = u32::from_be_bytes(*b"HSck");
 
 #[derive(Debug)]
 #[allow(dead_code)] // fields are read through Debug
@@ -70,43 +69,4 @@ impl<'d> Checkpoint<'d> {
         self.next = 1 - self.next;
         Ok(())
     }
-}
-
-/// Key id tells checkpoints of different keys apart without storing the key.
-fn key_id(key: &[u8; 16]) -> u32 {
-    let digest = Sha256::new().chain_update(b"HSck").chain_update(key).finalize();
-    u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]])
-}
-
-fn encode(key_id: u32, value: u32) -> [u32; 4] {
-    [MAGIC, key_id, value, !(key_id ^ value)]
-}
-
-/// Decode returns the checkpoint if the record is complete and belongs to this key.
-fn decode(words: [u32; 4], key_id: u32) -> Option<u32> {
-    (words == encode(key_id, words[2])).then_some(words[2])
-}
-
-/// Newest returns the highest saved checkpoint and the slot to overwrite next.
-fn newest(records: [Option<u32>; 2]) -> (Option<u32>, usize) {
-    match records {
-        [Some(a), Some(b)] if b > a => (Some(b), 0),
-        [Some(a), _] => (Some(a), 1),
-        [None, b] => (b, 0),
-    }
-}
-
-pub fn self_check() {
-    let id = key_id(&[0; 16]);
-    assert_eq!(decode(encode(id, 64), id), Some(64));
-    assert_eq!(decode(encode(id, 64), id ^ 1), None, "another key's checkpoint");
-    let mut torn = encode(id, 128);
-    torn[3] = u32::MAX;
-    assert_eq!(decode(torn, id), None, "torn write");
-    assert_eq!(decode([u32::MAX; 4], id), None, "erased flash");
-    assert_eq!(newest([None, None]), (None, 0));
-    assert_eq!(newest([Some(64), None]), (Some(64), 1));
-    assert_eq!(newest([None, Some(64)]), (Some(64), 0));
-    assert_eq!(newest([Some(64), Some(128)]), (Some(128), 0));
-    assert_eq!(newest([Some(128), Some(64)]), (Some(128), 1));
 }
