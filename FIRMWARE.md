@@ -25,10 +25,14 @@ be linked to the same bracelet.
 ## Energy
 
 The bracelet has an MPU-6500 accelerometer on I²C (SDA GPIO6, SCL GPIO7,
-address 0x68). It reads the accelerometer at 20 Hz and computes how far the
-acceleration magnitude strays from gravity. The mean deviation over one
-rotation maps to 0–100 and saturates at 0.5 g. That value rides in byte 18 of
-the next rotation's advert, so it lags by one rotation.
+address 0x68). The gyro is off and the chip sleeps between bursts. Every 5 s
+it wakes for one burst of 10 readings at 10 Hz, 120 readings a minute. Each
+reading measures how far the acceleration magnitude strays from gravity.
+
+Every minute, the mean deviation maps to 0–100 (saturating at 0.5 g) and
+replaces byte 18 of the current advert. The tag and address stay the same, so
+energy lags by at most one minute. The server keeps 5-minute slots and finds
+the most energetic 30 minutes of the night.
 
 If the IMU does not answer at boot or a read fails, the bracelet logs the error
 and advertises energy 0. Counting and locating keep working.

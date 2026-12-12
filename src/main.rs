@@ -12,7 +12,7 @@ mod motion;
 
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
-use embassy_time::{Duration, Timer};
+use embassy_time::{Duration, Ticker, Timer};
 use esp_alloc as _;
 use esp_backtrace as _;
 use esp_hal::{rng::Rng, timer::timg::TimerGroup};
@@ -21,7 +21,7 @@ use hmac::{Hmac, Mac};
 use log::{error, info};
 use sha2::Sha256;
 use trouble_host::prelude::*;
-use bt_hci::cmd::le::{LeSetAdvEnable, LeSetRandomAddr};
+use bt_hci::cmd::le::{LeSetAdvData, LeSetAdvEnable, LeSetRandomAddr};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -30,10 +30,10 @@ const KEY_HEX: &str = env!("BRACELET_KEY");
 /// Every boot skips ahead by this much, so counters used before a power loss are never reused.
 const CHECKPOINT_STEP: u32 = 64;
 
-const ROTATION: Duration = Duration::from_secs(15 * 60);
-/// 20 Hz is enough for arm movement and cheap on power.
-const SAMPLE_INTERVAL: Duration = Duration::from_millis(50);
-const SAMPLES_PER_ROTATION: u32 = 15 * 60 * 20;
+const ROTATION_MINUTES: u32 = 15;
+/// One accelerometer burst every 5 s gives 120 readings per one-minute energy average.
+const BURST_PERIOD: Duration = Duration::from_secs(5);
+const BURSTS_PER_MINUTE: u32 = 12;
 
 /// Advert returns the 19 bytes of legacy advertising data for one counter value.
 fn advert(key: &[u8; 16], counter: u32, energy: u8) -> [u8; 19] {
@@ -155,6 +155,7 @@ async fn main(_spawner: Spawner) {
 
     join(runner.run(), async {
         let mut energy = 0u8;
+        let mut bursts = Ticker::every(BURST_PERIOD);
         loop {
             let adv = advert(&key, counter, energy);
             let advertiser = peripheral
@@ -163,22 +164,29 @@ async fn main(_spawner: Spawner) {
                 .unwrap();
             info!("counter {}, tag {:02X?}, energy {}", counter, &adv[10..18], energy);
 
-            // Energy is averaged over one rotation, so it reaches the air in the next one.
-            match motion.as_mut() {
-                Some(m) => {
-                    let mut failures = 0;
-                    for _ in 0..SAMPLES_PER_ROTATION {
-                        if m.sample().is_err() {
-                            failures += 1;
+            for _ in 0..ROTATION_MINUTES {
+                match motion.as_mut() {
+                    Some(m) => {
+                        let mut failures = 0;
+                        for _ in 0..BURSTS_PER_MINUTE {
+                            if m.burst().await.is_err() {
+                                failures += 1;
+                            }
+                            bursts.next().await;
                         }
-                        Timer::after(SAMPLE_INTERVAL).await;
+                        if failures > 0 {
+                            error!("imu burst failed {} times this minute", failures);
+                        }
+                        energy = m.energy();
                     }
-                    if failures > 0 {
-                        error!("imu read failed {} times this rotation", failures);
-                    }
-                    energy = m.energy();
+                    None => Timer::after(Duration::from_secs(60)).await,
                 }
-                None => Timer::after(ROTATION).await,
+                // FIRMWARE.md lets only the last byte change within one counter, so tag and address stay.
+                let adv = advert(&key, counter, energy);
+                let mut data = [0u8; 31];
+                data[..adv.len()].copy_from_slice(&adv);
+                stack.command(LeSetAdvData::new(adv.len() as u8, data)).await.unwrap();
+                info!("energy {}", energy);
             }
 
             // Stop advertising before changing the address, so the old address never carries the new tag.
