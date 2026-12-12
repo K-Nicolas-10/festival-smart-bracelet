@@ -27,7 +27,8 @@ be linked to the same bracelet.
 The bracelet has an MPU-6500 accelerometer on I²C (SDA GPIO6, SCL GPIO7,
 address 0x68). The gyro is off and the chip sleeps between bursts. Every 5 s
 it wakes for one burst of 10 readings at 10 Hz, 120 readings a minute. Each
-reading measures how far the acceleration magnitude strays from gravity.
+reading measures how far the acceleration magnitude strays from the burst's
+own mean, so a sensor that reads slightly off 1 g at rest still scores 0 when still.
 
 Every minute, the mean deviation maps to 0–100 (saturating at 0.5 g) and
 replaces byte 18 of the current advert. The tag and address stay the same, so
