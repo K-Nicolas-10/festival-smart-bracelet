@@ -56,9 +56,10 @@ the counter is checkpointed before it is used.
 - **Slots:** two sectors of espflash's `nvs` partition, `0x9000` and `0xA000`.
   They take turns, so a write torn by power loss leaves the other sector's
   valid, older checkpoint in place.
-- **Record:** four big-endian words `MAGIC "HSck"`, `key_id`, `value`,
-  `!(key_id ^ value)`. A record is valid only if it round-trips exactly and its
-  `key_id` matches the current key.
+- **Record:** four big-endian words `MAGIC "HSc2"`, `key_id`, `value`,
+  `CRC32(MAGIC ‖ key_id ‖ value)`. Legacy `"HSck"` records (`!(key_id ^ value)`)
+  are still accepted on read so upgrades preserve existing counters. A record is
+  valid only if it checks cleanly and its `key_id` matches the current key.
 - **Key id:** first 4 bytes of `SHA-256("HSck" ‖ key)`. Checkpoints of different
   keys are never mistaken for each other.
 - **When written:** at boot, before advertising starts; then whenever the next
