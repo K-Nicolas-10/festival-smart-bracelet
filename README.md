@@ -11,8 +11,8 @@ bracelets without the bracelet ever broadcasting a stable identifier.
 
 ## Hardware
 
-ESP32-C6, no peripherals beyond the chip itself. The battery level in the
-advert is fixed at 100% until a voltage divider is wired up.
+ESP32-C6 with an MPU-6500 accelerometer on I²C (SDA GPIO6, SCL GPIO7). The
+accelerometer drives the energy byte in the advert; see [FIRMWARE.md](FIRMWARE.md).
 
 ## Build
 
@@ -43,6 +43,7 @@ cargo run --release
 | File | What it does |
 |------|--------------|
 | `src/main.rs` | BLE advertising, key derivation, rotation loop |
+| `src/motion.rs` | MPU-6500 sampling and the energy average |
 | `src/checkpoint.rs` | Two-slot flash checkpoint for the counter |
 
 Both files run assert-based self-checks against the known answers in

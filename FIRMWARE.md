@@ -17,16 +17,27 @@ assert the known answers below.
 | 7–8 | `48 53` (`"HS"`) | Protocol magic |
 | 9 | `02` | Protocol version |
 | 10–17 | tag | First 8 bytes of `HMAC-SHA256(key, "HSv2" ‖ counter_be32)` |
-| 18 | battery | `battery_percent XOR tag_byte_8`, where `tag_byte_8` is byte 8 of the HMAC |
+| 18 | energy | `energy_percent XOR tag_byte_8`, where `tag_byte_8` is byte 8 of the HMAC and energy is 0 to 100 |
 
 The tag is the only identity in the advert. Without the key, two adverts cannot
 be linked to the same bracelet.
+
+## Energy
+
+The bracelet has an MPU-6500 accelerometer on I²C (SDA GPIO6, SCL GPIO7,
+address 0x68). It reads the accelerometer at 20 Hz and computes how far the
+acceleration magnitude strays from gravity. The mean deviation over one
+rotation maps to 0–100 and saturates at 0.5 g. That value rides in byte 18 of
+the next rotation's advert, so it lags by one rotation.
+
+If the IMU does not answer at boot or a read fails, the bracelet logs the error
+and advertises energy 0. Counting and locating keep working.
 
 ## Rotation
 
 - The counter starts at `saved + 64` on every boot and increments by one every
   rotation.
-- The tag is recomputed from the new counter; the battery byte rides along.
+- The tag is recomputed from the new counter; the energy byte rides along.
 - Rotation interval: 15 minutes.
 - A fresh non-resolvable private address (random, top two bits of the last byte
   cleared) is set at boot and at every rotation. The advertiser is stopped
@@ -60,7 +71,7 @@ flash and flashing a new key.
 
 ## Known answers
 
-Key `000102030405060708090a0b0c0d0e0f`, battery 87%.
+Key `000102030405060708090a0b0c0d0e0f`, energy 87%.
 
 Counter 0:
 
