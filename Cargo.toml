@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[features]
+# Logs every accelerometer reading in milli-g, for checking the wiring and calibration.
+imu-log = []
+
 [dependencies]
 bt-hci = "0.10"
 embassy-executor = "0.10.0"

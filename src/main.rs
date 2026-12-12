@@ -8,10 +8,11 @@
 #![no_main]
 
 mod checkpoint;
+mod motion;
 
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
-use embassy_time::{Duration, Timer};
+use embassy_time::{Duration, Ticker, Timer};
 use esp_alloc as _;
 use esp_backtrace as _;
 use esp_hal::{rng::Rng, timer::timg::TimerGroup};
@@ -20,7 +21,7 @@ use hmac::{Hmac, Mac};
 use log::{error, info};
 use sha2::Sha256;
 use trouble_host::prelude::*;
-use bt_hci::cmd::le::{LeSetAdvEnable, LeSetRandomAddr};
+use bt_hci::cmd::le::{LeSetAdvData, LeSetAdvEnable, LeSetRandomAddr};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -29,12 +30,13 @@ const KEY_HEX: &str = env!("BRACELET_KEY");
 /// Every boot skips ahead by this much, so counters used before a power loss are never reused.
 const CHECKPOINT_STEP: u32 = 64;
 
-const ROTATION: Duration = Duration::from_secs(15 * 60);
-// shortcut: fixed battery level, no ADC reading. Wire up a battery voltage divider for real bracelets.
-const BATTERY_PERCENT: u8 = 100;
+const ROTATION_MINUTES: u32 = 15;
+/// One accelerometer burst every 5 s gives 120 readings per one-minute energy average.
+const BURST_PERIOD: Duration = Duration::from_secs(5);
+const BURSTS_PER_MINUTE: u32 = 12;
 
 /// Advert returns the 19 bytes of legacy advertising data for one counter value.
-fn advert(key: &[u8; 16], counter: u32, battery_percent: u8) -> [u8; 19] {
+fn advert(key: &[u8; 16], counter: u32, energy: u8) -> [u8; 19] {
     let mut mac = Hmac::<Sha256>::new_from_slice(key).unwrap();
     mac.update(b"HSv2");
     mac.update(&counter.to_be_bytes());
@@ -42,7 +44,7 @@ fn advert(key: &[u8; 16], counter: u32, battery_percent: u8) -> [u8; 19] {
 
     let mut adv = [0x02, 0x01, 0x06, 0x0F, 0xFF, 0xFF, 0xFF, b'H', b'S', 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     adv[10..18].copy_from_slice(&mac[..8]);
-    adv[18] = battery_percent ^ mac[8];
+    adv[18] = energy ^ mac[8];
     adv
 }
 
@@ -69,6 +71,7 @@ fn self_check() {
     ];
     assert_eq!(advert(&test_key, 64, 87), first_boot, "advert differs from the first-boot example");
     checkpoint::self_check();
+    motion::self_check();
 }
 
 /// Random address returns a new non-resolvable private address: random bytes, top two bits clear.
@@ -123,6 +126,19 @@ async fn main(_spawner: Spawner) {
 
     let rng = Rng::new();
 
+    let i2c = esp_hal::i2c::master::I2c::new(peripherals.I2C0, esp_hal::i2c::master::Config::default())
+        .expect("i2c config")
+        .with_sda(peripherals.GPIO6)
+        .with_scl(peripherals.GPIO7);
+    // A dead IMU must not stop counting and locating, so it only zeroes the energy byte.
+    let mut motion = match motion::Motion::new(i2c) {
+        Ok(m) => Some(m),
+        Err(e) => {
+            error!("imu init failed: {:?}, advertising energy 0", e);
+            None
+        }
+    };
+
     let mut resources: HostResources<DefaultPacketPool, 1, 1> = HostResources::new();
     let stack = trouble_host::new(controller, &mut resources)
         .set_random_address(Address::random(random_address(&rng)))
@@ -138,14 +154,40 @@ async fn main(_spawner: Spawner) {
     };
 
     join(runner.run(), async {
+        let mut energy = 0u8;
+        let mut bursts = Ticker::every(BURST_PERIOD);
         loop {
-            let adv = advert(&key, counter, BATTERY_PERCENT);
+            let adv = advert(&key, counter, energy);
             let advertiser = peripheral
                 .advertise(&params, Advertisement::NonconnectableNonscannableUndirected { adv_data: &adv })
                 .await
                 .unwrap();
-            info!("counter {}, tag {:02X?}", counter, &adv[10..18]);
-            Timer::after(ROTATION).await;
+            info!("counter {}, tag {:02X?}, energy {}", counter, &adv[10..18], energy);
+
+            for _ in 0..ROTATION_MINUTES {
+                match motion.as_mut() {
+                    Some(m) => {
+                        let mut failures = 0;
+                        for _ in 0..BURSTS_PER_MINUTE {
+                            if m.burst().await.is_err() {
+                                failures += 1;
+                            }
+                            bursts.next().await;
+                        }
+                        if failures > 0 {
+                            error!("imu burst failed {} times this minute", failures);
+                        }
+                        energy = m.energy();
+                    }
+                    None => Timer::after(Duration::from_secs(60)).await,
+                }
+                // FIRMWARE.md lets only the last byte change within one counter, so tag and address stay.
+                let adv = advert(&key, counter, energy);
+                let mut data = [0u8; 31];
+                data[..adv.len()].copy_from_slice(&adv);
+                stack.command(LeSetAdvData::new(adv.len() as u8, data)).await.unwrap();
+                info!("energy {}", energy);
+            }
 
             // Stop advertising before changing the address, so the old address never carries the new tag.
             drop(advertiser);
