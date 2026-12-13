@@ -1,5 +1,12 @@
 # festival-smart-bracelet
 
+[![CI](https://github.com/K-Nicolas-10/festival-smart-bracelet/actions/workflows/ci.yml/badge.svg)](https://github.com/K-Nicolas-10/festival-smart-bracelet/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+> Part of **BPConnect**, built for Hackstage: [bracelet](https://github.com/K-Nicolas-10/festival-smart-bracelet) (this repo) → [gateway](https://github.com/K-Nicolas-10/gateway) → [dashboard + Wrapped](https://github.com/bmardale/hackstage-web)
+
+<p align="center"><img src="docs/images/concept.jpg" alt="Concept render of the festival wristband with the ESP32-C6, accelerometer and CR2032 module" width="640"></p>
+<p align="center"><sub>Concept render of the wristband module, not a manufactured product.</sub></p>
+
 BLE beacon firmware for the Hackstage / BPConnect festival tracking system. Runs on an **ESP32-C6**, written in `no_std` Rust with Embassy and trouBLE.
 
 Each bracelet advertises a rotating, HMAC-derived BLE tag and a sealed movement energy score. Gateways scan these adverts passively and forward them to the Hackstage server, which resolves each bracelet without the bracelet ever broadcasting a static identifier.
@@ -7,6 +14,10 @@ Each bracelet advertises a rotating, HMAC-derived BLE tag and a sealed movement 
 ```text
 bracelet (this repo) ──BLE legacy advert (4 Hz)──▶ gateway ──HTTP POST (1 Hz)──▶ Hackstage server
 ```
+
+What attendees get out of it: the movement energy and zone visits this firmware broadcasts become their personal **Festival Wrapped** story.
+
+<p align="center"><img src="docs/images/wrapped.jpg" alt="Four Festival Wrapped story slides: minutes of live music, time per stage, top stage and top three artists" width="820"></p>
 
 ## Key Properties
 
@@ -99,4 +110,4 @@ energy 12
 
 ## License
 
-No license yet: all rights reserved.
+[MIT](LICENSE)
