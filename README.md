@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/K-Nicolas-10/festival-smart-bracelet/actions/workflows/ci.yml/badge.svg)](https://github.com/K-Nicolas-10/festival-smart-bracelet/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> Part of **BPConnect**, built for Hackstage: [bracelet](https://github.com/K-Nicolas-10/festival-smart-bracelet) (this repo) → [gateway](https://github.com/K-Nicolas-10/gateway) → [dashboard + Wrapped](https://github.com/bmardale/hackstage-web)
+> Part of **BPConnect**, built for Hackstage: [bracelet](https://github.com/K-Nicolas-10/festival-smart-bracelet) (this repo) → [gateway](https://github.com/K-Nicolas-10/gateway) → [dashboard + Wrapped](https://github.com/K-Nicolas-10/hackstage-web)
 
 <p align="center"><img src="docs/images/concept.jpg" alt="Concept render of the festival wristband with the ESP32-C6, accelerometer and CR2032 module" width="640"></p>
 <p align="center"><sub>Concept render of the wristband module, not a manufactured product.</sub></p>
