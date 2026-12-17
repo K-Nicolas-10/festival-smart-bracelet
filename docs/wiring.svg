@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" font-family="DejaVu Sans, Arial, sans-serif">
+  <style>
+    .t{font-size:15px;fill:#1b1f24}
+    .s{font-size:13px;fill:#57606a}
+    .h{font-size:22px;font-weight:700;fill:#1b1f24}
+    .p{font-size:14px;font-family:DejaVu Sans Mono, monospace;fill:#1b1f24}
+    .box{fill:#f6f8fa;stroke:#1b1f24;stroke-width:2}
+    .chip{fill:#fff;stroke:#1b1f24;stroke-width:2}
+    .w{fill:none;stroke-width:3}
+    .pin{fill:#1b1f24}
+  </style>
+  <rect width="1400" height="820" fill="#fff"/>
+  <text x="40" y="48" class="h">Hackstage hardware wiring</text>
+  <text x="40" y="74" class="s">Bracelet (ESP32-C6 + MPU-6500) and gateway (ESP-WROOM-32). Pins from FIRMWARE.md and docs/ARCHITECTURE.md.</text>
+
+  <!-- ================= BRACELET ================= -->
+  <rect x="30" y="100" width="820" height="560" rx="10" fill="none" stroke="#8c959f" stroke-dasharray="8 6"/>
+  <text x="50" y="130" class="h">Bracelet</text>
+
+  <!-- ESP32-C6 -->
+  <rect x="70" y="170" width="260" height="380" rx="6" class="chip"/>
+  <text x="200" y="205" text-anchor="middle" class="t" font-weight="700">ESP32-C6</text>
+  <text x="200" y="225" text-anchor="middle" class="s">BLE beacon, 250 ms, 0 dBm</text>
+  <!-- pins right side -->
+  <g class="p">
+    <text x="320" y="285" text-anchor="end">3V3</text>
+    <text x="320" y="345" text-anchor="end">GND</text>
+    <text x="320" y="405" text-anchor="end">GPIO6 (SDA)</text>
+    <text x="320" y="465" text-anchor="end">GPIO7 (SCL)</text>
+  </g>
+  <circle cx="330" cy="280" r="5" class="pin"/><circle cx="330" cy="340" r="5" class="pin"/>
+  <circle cx="330" cy="400" r="5" class="pin"/><circle cx="330" cy="460" r="5" class="pin"/>
+  <!-- USB -->
+  <rect x="150" y="530" width="100" height="40" rx="4" fill="#d0d7de" stroke="#1b1f24" stroke-width="2"/>
+  <text x="200" y="555" text-anchor="middle" class="p">USB-C</text>
+  <text x="200" y="600" text-anchor="middle" class="s">power, flashing (espflash),</text>
+  <text x="200" y="618" text-anchor="middle" class="s">serial log (USB_DEVICE)</text>
+
+  <!-- MPU-6500 -->
+  <rect x="580" y="230" width="230" height="330" rx="6" class="chip"/>
+  <text x="695" y="520" text-anchor="middle" class="t" font-weight="700">MPU-6500</text>
+  <text x="695" y="540" text-anchor="middle" class="s">I²C address 0x68, gyro off</text>
+  <g class="p">
+    <text x="600" y="285">VCC</text>
+    <text x="600" y="345">GND</text>
+    <text x="600" y="405">SDA</text>
+    <text x="600" y="465">SCL</text>
+    <text x="700" y="285">nCS</text>
+    <text x="700" y="345">AD0</text>
+    <text x="700" y="405">INT</text>
+  </g>
+  <circle cx="580" cy="280" r="5" class="pin"/><circle cx="580" cy="340" r="5" class="pin"/>
+  <circle cx="580" cy="400" r="5" class="pin"/><circle cx="580" cy="460" r="5" class="pin"/>
+  <circle cx="810" cy="280" r="5" class="pin"/><circle cx="810" cy="340" r="5" class="pin"/>
+  <circle cx="810" cy="400" r="5" class="pin"/>
+
+  <!-- wires -->
+  <path d="M330 280 H580" class="w" stroke="#cf222e"/>
+  <path d="M330 340 H580" class="w" stroke="#1b1f24"/>
+  <path d="M330 400 H580" class="w" stroke="#0969da"/>
+  <path d="M330 460 H580" class="w" stroke="#bf8700"/>
+  <!-- pull-ups -->
+  <path d="M440 280 V300" class="w" stroke="#cf222e"/>
+  <path d="M500 280 V300" class="w" stroke="#cf222e"/>
+  <rect x="432" y="300" width="16" height="50" fill="#fff" stroke="#1b1f24" stroke-width="2"/>
+  <rect x="492" y="300" width="16" height="50" fill="#fff" stroke="#1b1f24" stroke-width="2"/>
+  <path d="M440 350 V400" class="w" stroke="#0969da"/>
+  <path d="M500 350 V460" class="w" stroke="#bf8700"/>
+  <circle cx="440" cy="400" r="5" fill="#0969da"/><circle cx="500" cy="460" r="5" fill="#bf8700"/>
+  <circle cx="440" cy="280" r="5" fill="#cf222e"/><circle cx="500" cy="280" r="5" fill="#cf222e"/>
+  <text x="470" y="374" text-anchor="middle" class="s">4.7 kΩ</text>
+  <!-- right-side straps -->
+  <path d="M810 280 H835 V250 H560 V280" class="w" stroke="#cf222e"/>
+  <path d="M810 340 H835 V370 H560 V340" class="w" stroke="#1b1f24"/>
+  <circle cx="560" cy="280" r="5" fill="#cf222e"/><circle cx="560" cy="340" r="5" fill="#1b1f24"/>
+  <text x="840" y="290" class="s">nCS → 3V3 (I²C mode)</text>
+  <text x="840" y="350" class="s">AD0 → GND (0x68)</text>
+  <text x="840" y="410" class="s">INT not connected</text>
+
+  <!-- legend -->
+  <g transform="translate(60,640)">
+    <rect width="20" height="4" y="-5" fill="#cf222e"/><text x="28" class="s">3.3 V</text>
+    <rect x="100" width="20" height="4" y="-5" fill="#1b1f24"/><text x="128" class="s">GND</text>
+    <rect x="190" width="20" height="4" y="-5" fill="#0969da"/><text x="218" class="s">SDA</text>
+    <rect x="280" width="20" height="4" y="-5" fill="#bf8700"/><text x="308" class="s">SCL</text>
+  </g>
+
+  <!-- ================= BLE link ================= -->
+  <path d="M850 180 H990" fill="none" stroke="#8250df" stroke-width="3" stroke-dasharray="10 7" marker-end="url(#arr)"/>
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8250df"/></marker>
+  <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1a7f37"/></marker></defs>
+  <text x="920" y="165" text-anchor="middle" class="s">BLE legacy advert</text>
+  <text x="920" y="205" text-anchor="middle" class="s">no wire, one-way</text>
+
+  <!-- ================= GATEWAY ================= -->
+  <rect x="1000" y="100" width="370" height="560" rx="10" fill="none" stroke="#8c959f" stroke-dasharray="8 6"/>
+  <text x="1020" y="130" class="h">Gateway (×5–9)</text>
+  <rect x="1060" y="170" width="250" height="230" rx="6" class="chip"/>
+  <text x="1185" y="205" text-anchor="middle" class="t" font-weight="700">ESP-WROOM-32</text>
+  <text x="1185" y="225" text-anchor="middle" class="s">dev board</text>
+  <text x="1185" y="265" text-anchor="middle" class="s">BLE 4.2 scanner (continuous)</text>
+  <text x="1185" y="285" text-anchor="middle" class="s">Wi-Fi 4, same 2.4 GHz radio</text>
+  <text x="1185" y="320" text-anchor="middle" class="s">No external parts:</text>
+  <text x="1185" y="338" text-anchor="middle" class="s">radios and antenna are on-module</text>
+  <rect x="1135" y="380" width="100" height="40" rx="4" fill="#d0d7de" stroke="#1b1f24" stroke-width="2"/>
+  <text x="1185" y="405" text-anchor="middle" class="p">USB</text>
+  <path d="M1185 420 V470" class="w" stroke="#cf222e"/>
+  <rect x="1110" y="470" width="150" height="44" rx="4" class="box"/>
+  <text x="1185" y="497" text-anchor="middle" class="t">5 V USB supply</text>
+  <path d="M1310 250 H1340 V580 H1270" fill="none" stroke="#1a7f37" stroke-width="3" stroke-dasharray="10 7" marker-end="url(#arr2)"/>
+  <rect x="1090" y="560" width="180" height="44" rx="4" class="box"/>
+  <text x="1180" y="587" text-anchor="middle" class="t">Wi-Fi AP → Go server</text>
+  <text x="1185" y="635" text-anchor="middle" class="s">HTTP POST one batch per second</text>
+
+  <text x="40" y="710" class="s">Pull-ups: most MPU-6500 breakout boards already carry SDA/SCL pull-ups to 3.3 V. Add the two 4.7 kΩ resistors only on a bare chip or a board without them.</text>
+  <text x="40" y="732" class="s">Power the MPU-6500 from 3.3 V only. The repo does not specify the bracelet's battery or charger. Power shown here is USB, as on the bench.</text>
+  <text x="40" y="754" class="s">If the IMU does not answer at boot, the bracelet still advertises with energy 0.</text>
+</svg>

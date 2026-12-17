@@ -29,6 +29,10 @@ What attendees get out of it: the movement energy and zone visits this firmware 
 
 ## Hardware
 
+![Bracelet and gateway wiring](docs/wiring.png)
+
+Source: [`docs/wiring.svg`](docs/wiring.svg).
+
 * **MCU:** ESP32-C6 (`riscv32imac-unknown-none-elf`), USB Serial/JTAG for flashing and logging.
 * **IMU:** MPU-6500 (`WHO_AM_I = 0x70`) connected over `I2C0`:
   * `SDA` → `GPIO6`
